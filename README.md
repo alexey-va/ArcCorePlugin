@@ -10,6 +10,15 @@ This repository builds the deployable host independently of ARC. It does not
 start a second metrics HTTP exporter; ARC keeps the existing registry/exporter
 and attaches it to the shared metrics service.
 
+## Operator commands
+
+`/arccore admin` shows shared service availability, SQL connections, connected
+Redis groups and pending schematic requests. It is available to online players
+with `arccore.admin` (operators by default) and the local server console.
+`arccore debug` is local-console only, including completion. It reports the
+registered services, aggregate workload and active visual packet limits and
+deferrals. It never opens a connection, pings a provider or reloads policy.
+
 ArcCore 0.1.23 hosts `ArcSceneObservationService`, the additive
 `ArcSceneEntityInfoService` and every `ArcScene*` contract from Core 2.7.72.
 Explicit public entity/location sources, chunk listeners and entity information
@@ -22,7 +31,9 @@ Consumers keep these API classes, `PaperSceneObservationServiceProvider` and
 
 ## Shared visual packet budget
 
-ArcCore registers stable service identities before consumers enable. Configuration files are prepared on an owned worker; consumers observe `ArcCoreServices.ready()` before starting gameplay. Schematics requests wait for the prepared cache policy, and replaceable visual traffic reports `STARTING` until policy publication. No default policy bypasses preparation.
+ArcCore registers stable service identities before consumers enable. Replaceable
+visual traffic reports `STARTING` until policy publication. No default policy
+bypasses preparation.
 
 ArcCore installs one `PaperVisualPacketRuntime` before consumers enable. It
 registers `ArcVisualPacketBudget` through Bukkit ServicesManager without requiring
@@ -108,7 +119,7 @@ tests, builds the production JAR and checks its class ownership. A successful
 push to `main` publishes the exact tested artifact to the public Maven repository:
 
 ```text
-ru.ruscrafting:ArcCore:0.1.12
+ru.ruscrafting:ArcCore:0.1.33
 https://repo.rus-crafting.ru/grocermc/
 ```
 
@@ -145,8 +156,8 @@ or the immutable Maven coordinate. Verify its SHA-256 against the run artifact.
 From the existing `ruscrafting-ops` checkout:
 
 ```sh
-./scripts/mc jar --no-restart --dry-run classic classic_survival parkour -- /absolute/path/ArcCore-0.1.12.jar
-./scripts/mc jar --no-restart classic classic_survival parkour -- /absolute/path/ArcCore-0.1.12.jar
+./scripts/mc jar --no-restart --dry-run classic classic_survival parkour -- /absolute/path/ArcCore-0.1.33.jar
+./scripts/mc jar --no-restart classic classic_survival parkour -- /absolute/path/ArcCore-0.1.33.jar
 ```
 
 This updates only ArcCore. Activate through the normal notified/shared restart

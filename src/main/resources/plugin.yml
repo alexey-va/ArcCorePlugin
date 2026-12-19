@@ -3,3 +3,12 @@ version: '${version}'
 main: ru.arc.coreplugin.ArcCorePlugin
 api-version: '1.20'
 softdepend: [ViaVersion, ViaBackwards]
+commands:
+  arccore:
+    description: Состояние общих служб сервера
+    usage: /arccore admin
+    permission: arccore.admin
+permissions:
+  arccore.admin:
+    description: Просмотр состояния общих служб сервера
+    default: op

@@ -9,6 +9,7 @@ open class ArcCorePlugin : JavaPlugin() {
 
     override fun onEnable() {
         services = ArcCoreServices.install(this)
+        requireNotNull(getCommand("arccore")).setExecutor(ArcCoreCommand(this) { legacyDialogs != null })
         val viaBackwards = server.pluginManager.getPlugin("ViaBackwards")
         if (viaBackwards?.isEnabled == true && server.pluginManager.isPluginEnabled("ViaVersion")) {
             if (viaBackwards.pluginMeta.version != "5.12.1") {
