@@ -24,26 +24,16 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.ExecutionException
 
 class ArcCoreServicesTest : StringSpec({
-    "installation publishes ready policy before the next plugin can enable" {
+    "enabling the plugin makes the standalone host ready and disabling it closes its services" {
         MockBukkitTestRuntime.open().use { paper ->
-            val owner = paper.createSimplePlugin("SequentialArcCore")
-            ArcCoreServices.install(owner).use { host ->
-                host.ready().isDone shouldBe true
-                host.isReady() shouldBe true
-                paper.server.servicesManager.load(ArcSqlService::class.java) shouldNotBe null
-                host.visualPackets.acquire("test:starting", Any(), 64, 1, false, true) shouldBe VisualPacketAdmission.ALLOWED
-            }
-        }
-    }
-
-    "publishes the shared services and unregisters them when the host closes" {
-        MockBukkitTestRuntime.open().use { paper ->
-            val owner = paper.createSimplePlugin("ArcCore")
+            val owner = paper.loadPlugin(ArcCorePlugin::class.java)
             val manager = paper.server.servicesManager
-            val host = ArcCoreServices.install(owner)
-            awaitHost(paper, host.ready())
+            val host = checkNotNull(manager.load(ArcCoreServices::class.java))
+            val schematics = checkNotNull(manager.load(ArcSchematicService::class.java))
 
-            manager.load(ArcCoreServices::class.java) shouldBe host
+            host.isReady() shouldBe true
+            host.ready().isDone shouldBe true
+            host.ready().join()
             manager.load(ArcSqlService::class.java) shouldNotBe null
             manager.load(ArcRedisService::class.java) shouldNotBe null
             manager.load(ArcMetricsService::class.java) shouldBe host.metrics
@@ -52,15 +42,19 @@ class ArcCoreServicesTest : StringSpec({
             manager.load(ArcNativeCleanupService::class.java) shouldBe host.nativeCleanup
             manager.load(ArcSceneObservationService::class.java) shouldNotBe null
             manager.load(ArcSceneEntityInfoService::class.java) shouldNotBe null
-            manager.load(ArcSchematicService::class.java) shouldNotBe null
             paper.server.pluginManager.getPlugin("ARC") shouldBe null
+            paper.server.pluginManager.getPlugin("WorldEdit") shouldBe null
+            schematics.diagnostics().entries shouldBe 0
+            schematics.diagnostics().cachedBytes shouldBe 0L
+            schematics.diagnostics().pendingRequests shouldBe 0
+            schematics.diagnostics().activeLibraries shouldBe 0
             host.visualPackets.acquire("arccivs:preview", Any(), 64, 1, false, true) shouldBe VisualPacketAdmission.ALLOWED
             host.visualPackets.recordSent("arccivs:preview", 64, 1, false)
             host.visualPackets.metricPoints().single { it.name == "arc_visual_packet_payload_bytes_total" }.value shouldBe 64.0
 
-            host.close()
-            host.close()
-
+            paper.server.pluginManager.disablePlugin(owner)
+            host.isReady() shouldBe false
+            host.drained().get(1, TimeUnit.SECONDS)
             manager.load(ArcCoreServices::class.java) shouldBe null
             manager.load(ArcSqlService::class.java) shouldBe null
             manager.load(ArcRedisService::class.java) shouldBe null
@@ -72,35 +66,9 @@ class ArcCoreServicesTest : StringSpec({
             manager.load(ArcSceneEntityInfoService::class.java) shouldBe null
             manager.load(ArcSchematicService::class.java) shouldBe null
             host.visualPackets.snapshot().closed shouldBe true
-            paper.server.scheduler.pendingTasks.count { it.owner === owner } shouldBe 0
-        }
-    }
-
-    "publishes schematics without WorldEdit or preloading files and closes it" {
-        MockBukkitTestRuntime.open().use { paper ->
-            val owner = paper.createSimplePlugin("ArcCore")
-            val manager = paper.server.servicesManager
-            val host = ArcCoreServices.install(owner)
-            awaitHost(paper, host.ready())
-            val schematics = checkNotNull(manager.load(ArcSchematicService::class.java))
-
-            manager.load(ArcSchematicService::class.java) shouldNotBe null
-            schematics.diagnostics().entries shouldBe 0
-            schematics.diagnostics().cachedBytes shouldBe 0L
-            schematics.diagnostics().pendingRequests shouldBe 0
-            schematics.diagnostics().activeLibraries shouldBe 0
-
-            host.close()
-            host.close()
-
-            manager.load(ArcSchematicService::class.java) shouldBe null
-            manager.load(ArcCoreServices::class.java) shouldBe null
-            manager.load(ArcSqlService::class.java) shouldBe null
-            manager.load(ArcRedisService::class.java) shouldBe null
-            manager.load(ArcMetricsService::class.java) shouldBe null
-            manager.load(ArcVisualPacketBudget::class.java) shouldBe null
-            manager.load(ArcDisplayPassengerService::class.java) shouldBe null
             schematics.diagnostics().closed shouldBe true
+            paper.server.scheduler.pendingTasks.count { it.owner === owner } shouldBe 0
+            host.close()
         }
     }
 
