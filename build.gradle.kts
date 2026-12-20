@@ -15,7 +15,9 @@ java { toolchain { languageVersion.set(JavaLanguageVersion.of(25)) } }
 kotlin { jvmToolchain(25) }
 
 repositories {
-    maven("https://repo.rus-crafting.ru/grocermc/")
+    maven("https://repo.rus-crafting.ru/grocermc/") {
+        content { includeGroup("ru.ruscrafting.arc") }
+    }
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://repo.viaversion.com/") { content { includeGroup("com.viaversion") } }
     mavenCentral()

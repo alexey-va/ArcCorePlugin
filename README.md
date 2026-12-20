@@ -128,10 +128,16 @@ coordinates are immutable; CI compares existing bytes and verifies anonymous
 download checksums. Publication uses the repository secret
 `REPOSILITE_PUBLISH_PASSWORD`. Pull requests test and package without publishing.
 
-The workflow runs:
+If only the Maven upload or readback times out, rerun the failed `publish`
+job. For seven days it can reuse the exact archive from the successful
+verification job. The download checks its digest. An expired archive
+requires a new build.
+
+The verification job uses the shared Paper 26.3 test profile. The
+[workflow](.github/workflows/ci.yml) supplies `PAPER_TEST_INIT`.
 
 ```sh
-./gradlew --no-daemon test shadowJar publishRuntimePluginPublicationToStagingRepository
+./gradlew --init-script "$PAPER_TEST_INIT" --no-daemon --build-cache test shadowJar publishRuntimePluginPublicationToStagingRepository
 python3 scripts/verify-artifact.py
 python3 -m unittest discover -s scripts -p 'test_*.py'
 ```
