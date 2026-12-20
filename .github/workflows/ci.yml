@@ -26,7 +26,7 @@ jobs:
           java-version: "25"
       - name: Verify arc-core provider-host architecture
         uses: alexey-va/arc-core/.github/actions/verify-consumer@88e264532923ba07990e438846fff4889b6f2d3f
-      - uses: alexey-va/arc-core/.github/actions/paper-tests@1a70bc5109925f4ddbdd1d30354dcd814dfdd312
+      - uses: alexey-va/arc-core/.github/actions/paper-tests@2c31fde13cefe2392953f7af7ea7bca666bb2e87
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Test, package and stage the standalone host
         run: ./gradlew --init-script "$PAPER_TEST_INIT" --no-daemon --build-cache test shadowJar publishRuntimePluginPublicationToStagingRepository
